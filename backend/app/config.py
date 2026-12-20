@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR.parent / ".env")
 
 
 def normalize_database_url(url: str) -> str:
@@ -15,10 +16,19 @@ def normalize_database_url(url: str) -> str:
     return cleaned
 
 
-raw_db_url = os.getenv("DATABASE_URL", "").strip()
+raw_db_url = (
+    os.getenv("DATABASE_URL", "")
+    or os.getenv("POSTGRES_URL", "")
+    or os.getenv("NEON_DATABASE_URL", "")
+).strip()
 if not raw_db_url:
+    similar_keys = sorted(
+        k for k in os.environ if any(tok in k.upper() for tok in ("DATA", "DB", "PG", "POSTGRES", "NEON"))
+    )
     raise RuntimeError(
-        "DATABASE_URL is required in backend/.env (Neon Lakebase Postgres pooled URL)."
+        "DATABASE_URL is not set in environment variables "
+        f"(or backend/.env). Matching keys found: {similar_keys}. "
+        "Add DATABASE_URL under Render -> Service -> Environment -> Environment Variables and click Save Changes."
     )
 
 DATABASE_URL = normalize_database_url(raw_db_url)
