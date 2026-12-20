@@ -21,7 +21,7 @@ function SlotTile({
     <button
       type="button"
       onClick={() => onSelect(slot)}
-      className={`group relative overflow-hidden w-full h-full focus-visible:z-10 ${
+      className={`group relative block overflow-hidden w-full h-full min-h-0 min-w-0 focus-visible:z-10 ${
         isLight ? "bg-[#F7F7F5] text-[#0D0D0E]" : "bg-[#0B0B0C] text-[#F2F2F0]"
       } ${className}`}
       aria-label={slot.caption || slot.alt || "Preview artwork"}
@@ -30,7 +30,7 @@ function SlotTile({
         <img
           src={slot.url}
           alt={slot.alt}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-4 select-none">
@@ -91,12 +91,15 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                 }`}
               >
                 {board.layout === "brand-identity" ? (
-                  /* Reference Brand Identity asymmetric collage frame */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
-                    {/* Left column: 3 stacked */}
-                    <div className="grid grid-rows-3 gap-1.5 sm:gap-2">
+                  /* Reference Brand Identity asymmetric collage frame — locked proportions, zero overflow */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 overflow-hidden sm:aspect-[1/1.02]">
+                    {/* Left column: 3 equal stacked tiles */}
+                    <div className="grid grid-rows-3 gap-1.5 sm:gap-2 min-h-0 min-w-0 h-full">
                       {board.slots.slice(0, 3).map((slot) => (
-                        <div key={slot.id} className="aspect-[16/10] w-full">
+                        <div
+                          key={slot.id}
+                          className="relative aspect-[16/10] sm:aspect-auto w-full h-full min-h-0 min-w-0 overflow-hidden"
+                        >
                           <SlotTile
                             slot={slot}
                             onSelect={(s) =>
@@ -107,10 +110,13 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                       ))}
                     </div>
 
-                    {/* Right column: 2 large + color palette strip */}
-                    <div className="flex flex-col gap-1.5 sm:gap-2">
+                    {/* Right column: 2 equal large tiles + color palette strip */}
+                    <div className="flex flex-col gap-1.5 sm:gap-2 min-h-0 min-w-0 h-full">
                       {board.slots.slice(3, 5).map((slot) => (
-                        <div key={slot.id} className="flex-1 min-h-[170px]">
+                        <div
+                          key={slot.id}
+                          className="relative aspect-[4/3] sm:aspect-auto flex-1 w-full min-h-0 min-w-0 overflow-hidden"
+                        >
                           <SlotTile
                             slot={slot}
                             onSelect={(s) =>
@@ -121,7 +127,7 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                       ))}
 
                       {board.palette && board.palette.length > 0 && (
-                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 h-14 sm:h-16 shrink-0">
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 h-12 sm:h-14 shrink-0">
                           {board.palette.map((hex) => (
                             <div
                               key={hex}
@@ -137,12 +143,15 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                 ) : (
                   /* Reference 3x3 square presentation grid */
                   <div
-                    className={`grid grid-cols-3 gap-1.5 sm:gap-2 ${
+                    className={`grid grid-cols-3 gap-1.5 sm:gap-2 overflow-hidden ${
                       isWhiteFrame ? "bg-white" : "bg-[#050506]"
                     }`}
                   >
                     {board.slots.slice(0, 9).map((slot) => (
-                      <div key={slot.id} className="aspect-square w-full">
+                      <div
+                        key={slot.id}
+                        className="relative aspect-square w-full min-h-0 min-w-0 overflow-hidden"
+                      >
                         <SlotTile
                           slot={slot}
                           onSelect={(s) =>
