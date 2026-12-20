@@ -46,7 +46,14 @@ from .schemas import (
     SiteProfileUpdate,
     TokenResponse,
 )
-from .security import create_access_token, get_current_admin, verify_password
+from .security import (
+    bearer_scheme,
+    create_access_token,
+    get_current_admin,
+    revoke_access_token,
+    verify_password,
+)
+from fastapi.security import HTTPAuthorizationCredentials
 from .seed import seed_database
 from .storage import delete_local_upload, save_uploaded_image
 
@@ -295,12 +302,22 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
             detail="Invalid username or password.",
         )
 
-    token, expires_in = create_access_token(admin.id, admin.username)
+    token, expires_in = create_access_token(db, admin.id, admin.username)
     return TokenResponse(
         access_token=token,
         expires_in=expires_in,
         username=admin.username,
     )
+
+
+@app.post("/api/auth/logout")
+def logout(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    if credentials and credentials.scheme.lower() == "bearer":
+        revoke_access_token(credentials.credentials, db)
+    return {"status": "signed_out"}
 
 
 @app.get("/api/auth/me", response_model=AdminMeResponse)

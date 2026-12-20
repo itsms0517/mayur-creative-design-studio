@@ -9,6 +9,15 @@ CREATE TABLE IF NOT EXISTS admin_users (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    id              VARCHAR(64) PRIMARY KEY,
+    admin_id        VARCHAR(64) NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+    token_jti       VARCHAR(128) UNIQUE NOT NULL,
+    expires_at      TIMESTAMPTZ NOT NULL,
+    revoked_at      TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS site_profile (
     id              VARCHAR(64) PRIMARY KEY,
     name            VARCHAR(120) NOT NULL,

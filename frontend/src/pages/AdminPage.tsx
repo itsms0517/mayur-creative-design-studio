@@ -22,6 +22,7 @@ import {
   fetchEnquiriesApi,
   fetchProfile,
   getAuthToken,
+  logoutAdmin,
   updateBoardApi,
   updateProfileApi,
   updateSlotMetaApi,
@@ -90,31 +91,65 @@ export default function AdminPage() {
     }
   }, [handleAuthError]);
 
-  useEffect(() => {
+  const checkServerSession = useCallback(async () => {
     const token = getAuthToken();
     if (!token) {
+      setUsername(null);
       setCheckingAuth(false);
       return;
     }
-    verifyAdminSession()
-      .then((me) => {
-        setUsername(me.username);
-        return loadAllData();
-      })
-      .catch(() => {
-        clearAuthToken();
-        setUsername(null);
-      })
-      .finally(() => setCheckingAuth(false));
+    try {
+      const me = await verifyAdminSession();
+      setUsername(me.username);
+      await loadAllData();
+    } catch {
+      clearAuthToken();
+      setUsername(null);
+      setBoards([]);
+      setProfile(null);
+      setEnquiries([]);
+    } finally {
+      setCheckingAuth(false);
+    }
   }, [loadAllData]);
+
+  useEffect(() => {
+    void checkServerSession();
+
+    // Re-validate session server-side on browser back/forward cache restore or tab focus
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setCheckingAuth(true);
+        void checkServerSession();
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible" && getAuthToken()) {
+        verifyAdminSession().catch(() => {
+          clearAuthToken();
+          setUsername(null);
+          setBoards([]);
+          setProfile(null);
+          setEnquiries([]);
+        });
+      }
+    };
+
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [checkServerSession]);
 
   const handleLoginSuccess = async (user: string) => {
     setUsername(user);
     await loadAllData();
   };
 
-  const handleLogout = () => {
-    clearAuthToken();
+  const handleLogout = async () => {
+    await logoutAdmin();
     setUsername(null);
     setBoards([]);
     setProfile(null);

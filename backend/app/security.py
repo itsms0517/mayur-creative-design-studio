@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+import uuid
 from datetime import datetime, timedelta, timezone
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -9,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from .config import JWT_ALGORITHM, JWT_EXPIRE_MINUTES, JWT_SECRET_KEY
 from .database import get_db
-from .models import AdminUser
+from .models import AdminSession, AdminUser
 
 bearer_scheme = HTTPBearer(auto_error=False)
 PBKDF2_ITERATIONS = 260_000
@@ -43,14 +44,35 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str, username: str) -> tuple[str, int]:
-    expires_in = JWT_EXPIRE_MINUTES * 60
+def create_access_token(
+    db: Session,
+    user_id: str,
+    username: str,
+) -> tuple[str, int]:
+    # Cap session duration cleanly at 60 minutes by default even if env is unset
+    expire_minutes = min(JWT_EXPIRE_MINUTES, 60) if JWT_EXPIRE_MINUTES > 0 else 60
+    expires_in = expire_minutes * 60
     now = datetime.now(timezone.utc)
+    expires_at = now + timedelta(seconds=expires_in)
+    jti = secrets.token_hex(24)
+
+    # Persist session row server-side in Neon so tokens can be verified & revoked immediately
+    session_row = AdminSession(
+        id=f"sess-{uuid.uuid4().hex[:16]}",
+        admin_id=user_id,
+        token_jti=jti,
+        expires_at=expires_at,
+        revoked_at=None,
+    )
+    db.add(session_row)
+    db.commit()
+
     payload = {
         "sub": user_id,
         "username": username,
+        "jti": jti,
         "iat": int(now.timestamp()),
-        "exp": int((now + timedelta(seconds=expires_in)).timestamp()),
+        "exp": int(expires_at.timestamp()),
     }
     token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
     return token, expires_in
@@ -71,6 +93,27 @@ def decode_access_token(token: str) -> dict:
         ) from exc
 
 
+def revoke_access_token(token: str, db: Session) -> None:
+    try:
+        payload = jwt.decode(
+            token,
+            JWT_SECRET_KEY,
+            algorithms=[JWT_ALGORITHM],
+            options={"verify_exp": False},
+        )
+        jti = payload.get("jti")
+        if not jti:
+            return
+        session_row = (
+            db.query(AdminSession).filter(AdminSession.token_jti == jti).first()
+        )
+        if session_row and session_row.revoked_at is None:
+            session_row.revoked_at = datetime.now(timezone.utc)
+            db.commit()
+    except jwt.InvalidTokenError:
+        return
+
+
 def get_current_admin(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -82,11 +125,35 @@ def get_current_admin(
         )
     payload = decode_access_token(credentials.credentials)
     user_id = payload.get("sub")
-    if not user_id:
+    jti = payload.get("jti")
+    if not user_id or not jti:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token payload.",
+            detail="Invalid token payload. Please sign in again.",
         )
+
+    # Server-side validation against Neon admin_sessions table
+    session_row = (
+        db.query(AdminSession)
+        .filter(AdminSession.token_jti == jti, AdminSession.admin_id == user_id)
+        .first()
+    )
+    if session_row is None or session_row.revoked_at is not None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked. Please sign in again.",
+        )
+
+    now = datetime.now(timezone.utc)
+    expires_at = session_row.expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= now:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired. Please sign in again.",
+        )
+
     admin = db.get(AdminUser, user_id)
     if admin is None:
         raise HTTPException(

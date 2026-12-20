@@ -13,18 +13,22 @@ const TOKEN_KEY = "mayur_admin_jwt";
 
 export function getAuthToken(): string | null {
   try {
-    return window.localStorage.getItem(TOKEN_KEY);
+    // Wipe any legacy persistent localStorage token from older builds
+    window.localStorage.removeItem(TOKEN_KEY);
+    return window.sessionStorage.getItem(TOKEN_KEY);
   } catch {
     return null;
   }
 }
 
 export function setAuthToken(token: string): void {
-  window.localStorage.setItem(TOKEN_KEY, token);
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.setItem(TOKEN_KEY, token);
 }
 
 export function clearAuthToken(): void {
   window.localStorage.removeItem(TOKEN_KEY);
+  window.sessionStorage.removeItem(TOKEN_KEY);
 }
 
 export class ApiError extends Error {
@@ -86,6 +90,16 @@ export async function loginAdmin(username: string, password: string) {
 
 export async function verifyAdminSession() {
   return apiFetch<{ id: string; username: string }>("/api/auth/me", {}, true);
+}
+
+export async function logoutAdmin(): Promise<void> {
+  try {
+    await apiFetch("/api/auth/logout", { method: "POST" }, true);
+  } catch {
+    // Always clear client token even if server already revoked/expired it
+  } finally {
+    clearAuthToken();
+  }
 }
 
 // ---------- Public ----------
