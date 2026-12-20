@@ -22,6 +22,7 @@ async def save_uploaded_image(
     file: UploadFile,
     db: Session,
     subfolder: str = "slots",
+    request_base_url: str | None = None,
 ) -> str:
     ext = Path(file.filename or "").suffix.lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -59,7 +60,10 @@ async def save_uploaded_image(
     db.add(media)
     db.flush()
 
-    return f"{PUBLIC_BASE_URL}/api/media/{media_id}"
+    origin = PUBLIC_BASE_URL
+    if (not origin or "localhost" in origin or "127.0.0.1" in origin) and request_base_url:
+        origin = request_base_url.rstrip("/")
+    return f"{origin}/api/media/{media_id}"
 
 
 def delete_local_upload(url: str | None, db: Session | None = None) -> None:

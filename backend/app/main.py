@@ -67,7 +67,25 @@ def check_rate_limit(key: str, max_hits: int, window_seconds: int) -> None:
     _rate_buckets[key] = hits
 
 
-def serialize_profile(p: SiteProfileModel) -> SiteProfileOut:
+def _normalize_media_url(url: str | None, request: Request | None = None) -> str | None:
+    if not url or "/api/media/" not in url:
+        return url
+    media_path = "/api/media/" + url.split("/api/media/", 1)[1]
+    if url.startswith("http://localhost:") or url.startswith("http://127.0.0.1:") or url.startswith("/api/media/"):
+        if request is not None:
+            proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+            host = request.headers.get("x-forwarded-host", request.url.netloc)
+            return f"{proto}://{host}{media_path}"
+    return url
+
+
+def _request_origin(request: Request) -> str:
+    proto = request.headers.get("x-forwarded-proto", request.url.scheme)
+    host = request.headers.get("x-forwarded-host", request.url.netloc)
+    return f"{proto}://{host}".rstrip("/")
+
+
+def serialize_profile(p: SiteProfileModel, request: Request | None = None) -> SiteProfileOut:
     return SiteProfileOut(
         name=p.name,
         brandTag=p.brand_tag,
@@ -78,15 +96,15 @@ def serialize_profile(p: SiteProfileModel) -> SiteProfileOut:
         instagram=p.instagram,
         behance=p.behance,
         linkedin=p.linkedin or "",
-        portraitUrl=p.portrait_url,
-        heroImageUrl=p.hero_image_url,
+        portraitUrl=_normalize_media_url(p.portrait_url, request),
+        heroImageUrl=_normalize_media_url(p.hero_image_url, request),
     )
 
 
-def serialize_slot(s: BoardImageSlotModel) -> BoardSlotOut:
+def serialize_slot(s: BoardImageSlotModel, request: Request | None = None) -> BoardSlotOut:
     return BoardSlotOut(
         id=s.id,
-        url=s.url,
+        url=_normalize_media_url(s.url, request),
         alt=s.alt,
         caption=s.caption,
         label=s.label,
@@ -326,6 +344,7 @@ def update_profile(
 
 @app.post("/api/admin/profile/portrait", response_model=SiteProfileOut)
 async def upload_portrait(
+    request: Request,
     file: UploadFile = File(...),
     _admin: AdminUser = Depends(get_current_admin),
     db: Session = Depends(get_db),
@@ -334,16 +353,17 @@ async def upload_portrait(
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found.")
 
-    new_url = await save_uploaded_image(file, db, subfolder="profile")
+    new_url = await save_uploaded_image(file, db, subfolder="profile", request_base_url=_request_origin(request))
     delete_local_upload(profile.portrait_url, db)
     profile.portrait_url = new_url
     db.commit()
     db.refresh(profile)
-    return serialize_profile(profile)
+    return serialize_profile(profile, request)
 
 
 @app.post("/api/admin/profile/hero", response_model=SiteProfileOut)
 async def upload_hero_image(
+    request: Request,
     file: UploadFile = File(...),
     _admin: AdminUser = Depends(get_current_admin),
     db: Session = Depends(get_db),
@@ -352,12 +372,12 @@ async def upload_hero_image(
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found.")
 
-    new_url = await save_uploaded_image(file, db, subfolder="profile")
+    new_url = await save_uploaded_image(file, db, subfolder="profile", request_base_url=_request_origin(request))
     delete_local_upload(profile.hero_image_url, db)
     profile.hero_image_url = new_url
     db.commit()
     db.refresh(profile)
-    return serialize_profile(profile)
+    return serialize_profile(profile, request)
 
 
 @app.post("/api/admin/boards", response_model=PortfolioBoardOut, status_code=201)
@@ -478,6 +498,7 @@ def update_slot_meta(
 async def upload_slot_image(
     board_id: str,
     slot_id: str,
+    request: Request,
     file: UploadFile = File(...),
     _admin: AdminUser = Depends(get_current_admin),
     db: Session = Depends(get_db),
@@ -491,14 +512,14 @@ async def upload_slot_image(
     if not slot:
         raise HTTPException(status_code=404, detail="Image slot not found.")
 
-    new_url = await save_uploaded_image(file, db, subfolder="slots")
+    new_url = await save_uploaded_image(file, db, subfolder="slots", request_base_url=_request_origin(request))
     delete_local_upload(slot.url, db)
     slot.url = new_url
     if not slot.alt:
         slot.alt = slot.caption or (file.filename or "Artwork")
     db.commit()
     db.refresh(slot)
-    return serialize_slot(slot)
+    return serialize_slot(slot, request)
 
 
 @app.delete("/api/admin/boards/{board_id}/slots/{slot_id}/image", response_model=BoardSlotOut)
