@@ -1,0 +1,227 @@
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import type { BoardSlot, PortfolioBoard } from "@/types/boards";
+
+interface ProjectBoardsSectionProps {
+  boards: PortfolioBoard[];
+}
+
+function SlotTile({
+  slot,
+  onSelect,
+  className = "",
+}: {
+  slot: BoardSlot;
+  onSelect: (slot: BoardSlot) => void;
+  className?: string;
+}) {
+  const isLight = slot.theme === "light";
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(slot)}
+      className={`group relative overflow-hidden w-full h-full focus-visible:z-10 ${
+        isLight ? "bg-[#F7F7F5] text-[#0D0D0E]" : "bg-[#0B0B0C] text-[#F2F2F0]"
+      } ${className}`}
+      aria-label={slot.caption || slot.alt || "Preview artwork"}
+    >
+      {slot.url ? (
+        <img
+          src={slot.url}
+          alt={slot.alt}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center p-4 select-none">
+          <span
+            className={`font-display text-lg sm:text-2xl font-extrabold tracking-tight ${
+              isLight ? "text-[#141416]" : "text-[#F0F0EE]"
+            }`}
+          >
+            {slot.label || "SLOT"}
+          </span>
+          <span
+            className={`mt-1 text-[9px] uppercase tracking-[0.2em] ${
+              isLight ? "text-black/35" : "text-white/25"
+            }`}
+          >
+            Showcase
+          </span>
+        </div>
+      )}
+    </button>
+  );
+}
+
+export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
+  const [selectedSlot, setSelectedSlot] = useState<{
+    boardTitle: string;
+    slot: BoardSlot;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!selectedSlot) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedSlot(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectedSlot]);
+
+  return (
+    <section id="projects" className="py-10 sm:py-16 px-5 sm:px-10">
+      <div className="mx-auto max-w-deck space-y-28 sm:space-y-36">
+        {boards.map((board) => {
+          const isWhiteFrame = board.frameColor === "white";
+
+          return (
+            <div key={board.id} id={board.id} className="relative scroll-mt-24">
+              {/* Board Title */}
+              <h2 className="font-display text-4xl sm:text-6xl font-medium tracking-tight text-ink mb-6 sm:mb-8">
+                {board.title}
+              </h2>
+
+              {/* Framed Board Container */}
+              <div
+                className={`shadow-board p-2 sm:p-2.5 ${
+                  isWhiteFrame
+                    ? "bg-white"
+                    : "bg-[#050506] border border-white/80"
+                }`}
+              >
+                {board.layout === "brand-identity" ? (
+                  /* Reference Brand Identity asymmetric collage frame */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
+                    {/* Left column: 3 stacked */}
+                    <div className="grid grid-rows-3 gap-1.5 sm:gap-2">
+                      {board.slots.slice(0, 3).map((slot) => (
+                        <div key={slot.id} className="aspect-[16/10] w-full">
+                          <SlotTile
+                            slot={slot}
+                            onSelect={(s) =>
+                              setSelectedSlot({ boardTitle: board.title, slot: s })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Right column: 2 large + color palette strip */}
+                    <div className="flex flex-col gap-1.5 sm:gap-2">
+                      {board.slots.slice(3, 5).map((slot) => (
+                        <div key={slot.id} className="flex-1 min-h-[170px]">
+                          <SlotTile
+                            slot={slot}
+                            onSelect={(s) =>
+                              setSelectedSlot({ boardTitle: board.title, slot: s })
+                            }
+                          />
+                        </div>
+                      ))}
+
+                      {board.palette && board.palette.length > 0 && (
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 h-14 sm:h-16 shrink-0">
+                          {board.palette.map((hex) => (
+                            <div
+                              key={hex}
+                              style={{ backgroundColor: hex }}
+                              title={hex}
+                              className="w-full h-full"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  /* Reference 3x3 square presentation grid */
+                  <div
+                    className={`grid grid-cols-3 gap-1.5 sm:gap-2 ${
+                      isWhiteFrame ? "bg-white" : "bg-[#050506]"
+                    }`}
+                  >
+                    {board.slots.slice(0, 9).map((slot) => (
+                      <div key={slot.id} className="aspect-square w-full">
+                        <SlotTile
+                          slot={slot}
+                          onSelect={(s) =>
+                            setSelectedSlot({ boardTitle: board.title, slot: s })
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Reference left-bar caption below board */}
+              <div className="mt-8 flex items-start gap-3">
+                <span
+                  className="mt-0.5 inline-block h-8 w-[3px] bg-white/85 shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-ink-dim">
+                    {board.metaLabel}
+                  </p>
+                  <p className="mt-0.5 text-sm sm:text-base font-medium text-ink">
+                    {board.metaValue}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Simple Lightbox Preview */}
+      {selectedSlot && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-5 backdrop-blur-sm"
+          onClick={() => setSelectedSlot(null)}
+        >
+          <div
+            className="relative max-w-3xl w-full bg-canvas-card border border-canvas-border rounded-lg p-3 sm:p-4 shadow-board"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedSlot(null)}
+              aria-label="Close preview"
+              className="absolute right-3 top-3 z-10 rounded-full bg-black/80 p-2 text-white hover:bg-white hover:text-black transition-colors"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <div className="aspect-square sm:aspect-[4/3] w-full overflow-hidden bg-black flex items-center justify-center">
+              {selectedSlot.slot.url ? (
+                <img
+                  src={selectedSlot.slot.url}
+                  alt={selectedSlot.slot.alt}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="text-center p-8">
+                  <p className="font-display text-3xl font-bold text-white">
+                    {selectedSlot.slot.label}
+                  </p>
+                  <p className="mt-2 text-sm text-ink-dim">
+                    Artwork preview coming soon.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between text-xs text-ink-soft px-1">
+              <span>{selectedSlot.boardTitle}</span>
+              <span>{selectedSlot.slot.caption || selectedSlot.slot.alt}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

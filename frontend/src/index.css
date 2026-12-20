@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #070708;
+    color: #e8e8e6;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #070708;
+    color: #e8e8e6;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #e8e8e6;
+    color: #070708;
+  }
+
+  :focus-visible {
+    outline: 2px solid #d18d48;
+    outline-offset: 3px;
+  }
+}
+
+/* Crisp square dark grey architectural grid matching the exact hero photo */
+.portfolio-grid-bg {
+  background-color: #060606;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 56px 54px;
+}
+
+/* Soft edge vignette */
+.portfolio-vignette {
+  background: radial-gradient(
+    80% 60% at 50% 42%,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(7, 7, 8, 0.35) 70%,
+    rgba(7, 7, 8, 0.78) 100%
+  );
+}
+
+/* Full-width Orbital Navigation bar states */
+.orbital-bar-idle {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 6, 8, 0.92) 0%,
+    rgba(6, 6, 8, 0.72) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.orbital-bar-scrolled {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 5, 7, 0.96) 0%,
+    rgba(5, 5, 7, 0.9) 100%
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 20px 50px -18px rgba(0, 0, 0, 0.95);
+}
+
+/* Luminous circular orbital ring around active link */
+.orbital-active-ring {
+  background: radial-gradient(
+    circle at 50% 0%,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(0, 0, 0, 0.25) 78%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
+    0 0 22px rgba(255, 255, 255, 0.12);
+}
+
+/* Beveled active state used inside /admin sidebar */
+.nav-pill-active {
+  background: linear-gradient(180deg, #323236 0%, #151518 100%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 22px -4px rgba(0, 0, 0, 0.75);
+}
+
+/* Minimal corner quarter-arc */
+.corner-arc {
+  position: absolute;
+  right: -95px;
+  bottom: -95px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  border: 42px solid rgba(255, 255, 255, 0.045);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

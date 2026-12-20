@@ -1,0 +1,204 @@
+import type {
+  BoardSlot,
+  EnquiryItem,
+  PortfolioBoard,
+  SiteProfile,
+} from "@/types/boards";
+
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000"
+).replace(/\/$/, "");
+
+const TOKEN_KEY = "mayur_admin_jwt";
+
+export function getAuthToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string): void {
+  window.localStorage.setItem(TOKEN_KEY, token);
+}
+
+export function clearAuthToken(): void {
+  window.localStorage.removeItem(TOKEN_KEY);
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+  auth = false
+): Promise<T> {
+  const headers = new Headers(options.headers);
+  if (auth) {
+    const token = getAuthToken();
+    if (!token) {
+      throw new ApiError(401, "Authentication required.");
+    }
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const data = (await res.json()) as { detail?: string };
+      if (data?.detail) detail = data.detail;
+    } catch {
+      // keep default message
+    }
+    throw new ApiError(res.status, detail);
+  }
+
+  return (await res.json()) as T;
+}
+
+// ---------- Auth ----------
+export async function loginAdmin(username: string, password: string) {
+  return apiFetch<{
+    access_token: string;
+    token_type: string;
+    expires_in: number;
+    username: string;
+  }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export async function verifyAdminSession() {
+  return apiFetch<{ id: string; username: string }>("/api/auth/me", {}, true);
+}
+
+// ---------- Public ----------
+export async function fetchProfile(): Promise<SiteProfile> {
+  return apiFetch<SiteProfile>("/api/profile");
+}
+
+export async function fetchBoards(): Promise<PortfolioBoard[]> {
+  return apiFetch<PortfolioBoard[]>("/api/boards");
+}
+
+export async function fetchBackendHealth(): Promise<{ status: string; database: string }> {
+  return apiFetch<{ status: string; database: string }>("/api/health");
+}
+
+// ---------- Admin (JWT Protected) ----------
+export async function updateProfileApi(
+  patch: Partial<SiteProfile>
+): Promise<SiteProfile> {
+  return apiFetch<SiteProfile>(
+    "/api/admin/profile",
+    { method: "PUT", body: JSON.stringify(patch) },
+    true
+  );
+}
+
+export async function uploadPortraitApi(file: File): Promise<SiteProfile> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<SiteProfile>(
+    "/api/admin/profile/portrait",
+    { method: "POST", body: form },
+    true
+  );
+}
+
+export async function uploadHeroImageApi(file: File): Promise<SiteProfile> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<SiteProfile>(
+    "/api/admin/profile/hero",
+    { method: "POST", body: form },
+    true
+  );
+}
+
+export async function createBoardApi(payload: {
+  title: string;
+  category: string;
+  metaLabel: string;
+  metaValue: string;
+  layout: "brand-identity" | "grid-3x3";
+  frameColor: "white" | "black";
+}): Promise<PortfolioBoard> {
+  return apiFetch<PortfolioBoard>(
+    "/api/admin/boards",
+    { method: "POST", body: JSON.stringify(payload) },
+    true
+  );
+}
+
+export async function updateBoardApi(
+  boardId: string,
+  patch: Partial<PortfolioBoard>
+): Promise<PortfolioBoard> {
+  return apiFetch<PortfolioBoard>(
+    `/api/admin/boards/${boardId}`,
+    { method: "PUT", body: JSON.stringify(patch) },
+    true
+  );
+}
+
+export async function deleteBoardApi(boardId: string): Promise<void> {
+  await apiFetch(`/api/admin/boards/${boardId}`, { method: "DELETE" }, true);
+}
+
+export async function updateSlotMetaApi(
+  boardId: string,
+  slotId: string,
+  patch: Partial<BoardSlot>
+): Promise<BoardSlot> {
+  return apiFetch<BoardSlot>(
+    `/api/admin/boards/${boardId}/slots/${slotId}`,
+    { method: "PUT", body: JSON.stringify(patch) },
+    true
+  );
+}
+
+export async function uploadSlotImageApi(
+  boardId: string,
+  slotId: string,
+  file: File
+): Promise<BoardSlot> {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch<BoardSlot>(
+    `/api/admin/boards/${boardId}/slots/${slotId}/image`,
+    { method: "POST", body: form },
+    true
+  );
+}
+
+export async function deleteSlotImageApi(
+  boardId: string,
+  slotId: string
+): Promise<BoardSlot> {
+  return apiFetch<BoardSlot>(
+    `/api/admin/boards/${boardId}/slots/${slotId}/image`,
+    { method: "DELETE" },
+    true
+  );
+}
+
+export async function fetchEnquiriesApi(): Promise<EnquiryItem[]> {
+  return apiFetch<EnquiryItem[]>("/api/admin/enquiries", {}, true);
+}
