@@ -174,6 +174,16 @@ app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
 # ---------------------------------------------------------------------------
 # Health & Public Read Endpoints
 # ---------------------------------------------------------------------------
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": "Mayur Sawant Portfolio API",
+        "health": "/api/health",
+        "docs": "/docs",
+    }
+
+
 @app.get("/api/health")
 def health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
