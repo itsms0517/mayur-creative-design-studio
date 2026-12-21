@@ -71,7 +71,7 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
 
   return (
     <section id="projects" className="py-10 sm:py-16 px-5 sm:px-8 lg:px-10">
-      <div className="w-full space-y-24 sm:space-y-32">
+      <div className="mx-auto w-full max-w-5xl space-y-20 sm:space-y-28">
         {boards.map((board) => {
           const isWhiteFrame = board.frameColor === "white";
 
@@ -91,14 +91,14 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                 }`}
               >
                 {board.layout === "brand-identity" ? (
-                  /* Full-width Brand Identity asymmetric collage frame — locked proportions, zero overflow */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 overflow-hidden sm:aspect-[16/10] lg:aspect-[16/8.2]">
-                    {/* Left column: 3 equal stacked tiles */}
-                    <div className="grid grid-rows-3 gap-1.5 sm:gap-2 min-h-0 min-w-0 h-full">
-                      {board.slots.slice(0, 3).map((slot) => (
+                  /* Exact 4-column, 8-slot Brand Identity wireframe layout */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1.45fr] gap-2 overflow-hidden lg:aspect-[16/9]">
+                    {/* Column 1: Wide top (1fr) + Large bottom (2fr) */}
+                    <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
+                      {board.slots.slice(0, 2).map((slot) => (
                         <div
                           key={slot.id}
-                          className="relative aspect-[16/10] sm:aspect-auto w-full h-full min-h-0 min-w-0 overflow-hidden"
+                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
                         >
                           <SlotTile
                             slot={slot}
@@ -110,12 +110,12 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                       ))}
                     </div>
 
-                    {/* Right column: 2 equal large tiles + color palette strip */}
-                    <div className="flex flex-col gap-1.5 sm:gap-2 min-h-0 min-w-0 h-full">
-                      {board.slots.slice(3, 5).map((slot) => (
+                    {/* Column 2: Tall top (1.35fr) + Shorter bottom (1fr) */}
+                    <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
+                      {board.slots.slice(2, 4).map((slot) => (
                         <div
                           key={slot.id}
-                          className="relative aspect-[4/3] sm:aspect-auto flex-1 w-full min-h-0 min-w-0 overflow-hidden"
+                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
                         >
                           <SlotTile
                             slot={slot}
@@ -125,19 +125,40 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                           />
                         </div>
                       ))}
+                    </div>
 
-                      {board.palette && board.palette.length > 0 && (
-                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 h-12 sm:h-14 shrink-0">
-                          {board.palette.map((hex) => (
-                            <div
-                              key={hex}
-                              style={{ backgroundColor: hex }}
-                              title={hex}
-                              className="w-full h-full"
-                            />
-                          ))}
+                    {/* Column 3: Tall top (1.35fr) + Shorter bottom (1fr) */}
+                    <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
+                      {board.slots.slice(4, 6).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                        >
+                          <SlotTile
+                            slot={slot}
+                            onSelect={(s) =>
+                              setSelectedSlot({ boardTitle: board.title, slot: s })
+                            }
+                          />
                         </div>
-                      )}
+                      ))}
+                    </div>
+
+                    {/* Column 4: Wide top (1fr) + Large bottom (2fr) */}
+                    <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
+                      {board.slots.slice(6, 8).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                        >
+                          <SlotTile
+                            slot={slot}
+                            onSelect={(s) =>
+                              setSelectedSlot({ boardTitle: board.title, slot: s })
+                            }
+                          />
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ) : (

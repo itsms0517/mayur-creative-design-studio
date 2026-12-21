@@ -114,6 +114,9 @@ INSERT INTO board_image_slots (id, board_id, slot_index, url, alt, caption, labe
 ('bi-3', 'board-brand-identity', 2, '/images/tala-skincare.jpg', 'Tala botanical skincare amber bottle and box mockup', 'Box & Bottle Direction', '03', 'dark'),
 ('bi-4', 'board-brand-identity', 3, '/images/sora-print.svg',    'Sora studio architectural monograph print mockup', 'Editorial Print Spread', '04', 'light'),
 ('bi-5', 'board-brand-identity', 4, '/images/miso-social.svg',   'Miso street kitchen social launch campaign', 'Campaign Visual Card', '05', 'dark'),
+('bi-6', 'board-brand-identity', 5, NULL, 'Identity 06', 'Identity 06', '06', 'dark'),
+('bi-7', 'board-brand-identity', 6, NULL, 'Identity 07', 'Identity 07', '07', 'dark'),
+('bi-8', 'board-brand-identity', 7, NULL, 'Identity 08', 'Identity 08', '08', 'dark'),
 
 ('bf-1',       'board-brand-flyer', 0, '/images/miso-social.svg',   'Miso campaign flyer',    'Campaign Post 01', '01',       'dark'),
 ('bf-2',       'board-brand-flyer', 1, '/images/kora-roasters.jpg', 'Kora launch flyer',      'Campaign Post 02', '02',       'dark'),

@@ -120,6 +120,19 @@ def seed_database(db: Session) -> None:
                         label="05",
                         theme="dark",
                     ),
+                    *[
+                        BoardImageSlotModel(
+                            id=f"bi-{i + 6}",
+                            board_id="board-brand-identity",
+                            slot_index=i + 5,
+                            url=None,
+                            alt=f"Identity 0{i + 6}",
+                            caption=f"Identity 0{i + 6}",
+                            label=f"0{i + 6}",
+                            theme="dark",
+                        )
+                        for i in range(3)
+                    ],
                 ],
             ),
             (

@@ -76,6 +76,7 @@ export const DEFAULT_BOARDS: PortfolioBoard[] = [
         caption: "Campaign Visual Card",
         theme: "dark",
       },
+      ...makeSlots("bi-extra", ["Identity 06", "Identity 07", "Identity 08"], "dark"),
     ],
   },
   {
