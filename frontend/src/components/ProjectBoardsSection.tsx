@@ -70,8 +70,8 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
   }, [selectedSlot]);
 
   return (
-    <section id="projects" className="py-10 sm:py-16 px-5 sm:px-10">
-      <div className="mx-auto max-w-deck space-y-28 sm:space-y-36">
+    <section id="projects" className="py-10 sm:py-16 px-5 sm:px-8 lg:px-10">
+      <div className="w-full space-y-24 sm:space-y-32">
         {boards.map((board) => {
           const isWhiteFrame = board.frameColor === "white";
 
@@ -91,8 +91,8 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                 }`}
               >
                 {board.layout === "brand-identity" ? (
-                  /* Reference Brand Identity asymmetric collage frame — locked proportions, zero overflow */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 overflow-hidden sm:aspect-[1/1.02]">
+                  /* Full-width Brand Identity asymmetric collage frame — locked proportions, zero overflow */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 overflow-hidden sm:aspect-[16/10] lg:aspect-[16/8.2]">
                     {/* Left column: 3 equal stacked tiles */}
                     <div className="grid grid-rows-3 gap-1.5 sm:gap-2 min-h-0 min-w-0 h-full">
                       {board.slots.slice(0, 3).map((slot) => (
@@ -141,16 +141,16 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
                     </div>
                   </div>
                 ) : (
-                  /* Reference 3x3 square presentation grid */
+                  /* Full-width 3x3 square presentation grid (comfortable wide aspect on desktop) */
                   <div
-                    className={`grid grid-cols-3 gap-1.5 sm:gap-2 overflow-hidden ${
+                    className={`grid grid-cols-2 sm:grid-cols-3 gap-1.5 sm:gap-2 overflow-hidden ${
                       isWhiteFrame ? "bg-white" : "bg-[#050506]"
                     }`}
                   >
                     {board.slots.slice(0, 9).map((slot) => (
                       <div
                         key={slot.id}
-                        className="relative aspect-square w-full min-h-0 min-w-0 overflow-hidden"
+                        className="relative aspect-square lg:aspect-[4/3] w-full min-h-0 min-w-0 overflow-hidden"
                       >
                         <SlotTile
                           slot={slot}
