@@ -31,7 +31,7 @@ function SlotTile({
         <img
           src={slot.url}
           alt={slot.alt}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="absolute inset-0 h-full w-full object-contain lg:object-cover transition-transform duration-500 group-hover:scale-105"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-4 select-none">
@@ -110,14 +110,13 @@ export function ProjectBoardsSection({
                 }`}
               >
                 {board.layout === "brand-identity" ? (
-                  /* Exact 4-column, 8-slot Brand Identity wireframe layout */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.45fr_1fr_1fr_1.45fr] gap-2 overflow-hidden lg:aspect-[16/9]">
-                    {/* Column 1: Wide top (1fr) + Large bottom (2fr) */}
-                    <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
-                      {board.slots.slice(0, 2).map((slot) => (
+                  /* Mobile: compact 2-col uncropped grid; Desktop (lg+): exact 4-column, 8-slot wireframe */
+                  <>
+                    <div className="grid grid-cols-2 gap-1.5 lg:hidden">
+                      {board.slots.slice(0, 8).map((slot) => (
                         <div
                           key={slot.id}
-                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                          className="relative aspect-[4/3] w-full min-h-0 min-w-0 overflow-hidden"
                         >
                           <SlotTile
                             slot={slot}
@@ -129,72 +128,10 @@ export function ProjectBoardsSection({
                       ))}
                     </div>
 
-                    {/* Column 2: Tall top (1.35fr) + Shorter bottom (1fr) */}
-                    <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
-                      {board.slots.slice(2, 4).map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
-                        >
-                          <SlotTile
-                            slot={slot}
-                            onSelect={(s) =>
-                              setSelectedSlot({ boardTitle: board.title, slot: s })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Column 3: Tall top (1.35fr) + Shorter bottom (1fr) */}
-                    <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
-                      {board.slots.slice(4, 6).map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
-                        >
-                          <SlotTile
-                            slot={slot}
-                            onSelect={(s) =>
-                              setSelectedSlot({ boardTitle: board.title, slot: s })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Column 4: Wide top (1fr) + Large bottom (2fr) */}
-                    <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-[360px] lg:min-h-0 min-w-0 h-full">
-                      {board.slots.slice(6, 8).map((slot) => (
-                        <div
-                          key={slot.id}
-                          className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
-                        >
-                          <SlotTile
-                            slot={slot}
-                            onSelect={(s) =>
-                              setSelectedSlot({ boardTitle: board.title, slot: s })
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : board.layout === "brand-flyer" ? (
-                  /* Exact 5-column, 10-slot Brand Flyer wireframe layout */
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 overflow-hidden lg:aspect-[16/8.2]">
-                    {[
-                      { slice: [0, 2], rows: "grid-rows-[1fr_1.75fr]" },
-                      { slice: [2, 4], rows: "grid-rows-[1.18fr_1fr]" },
-                      { slice: [4, 6], rows: "grid-rows-[1.18fr_1fr]" },
-                      { slice: [6, 8], rows: "grid-rows-[1.18fr_1fr]" },
-                      { slice: [8, 10], rows: "grid-rows-[1fr_1.75fr]" },
-                    ].map((col, colIdx) => (
-                      <div
-                        key={colIdx}
-                        className={`grid ${col.rows} gap-2 min-h-[340px] lg:min-h-0 min-w-0 h-full`}
-                      >
-                        {board.slots.slice(col.slice[0], col.slice[1]).map((slot) => (
+                    <div className="hidden lg:grid lg:grid-cols-[1.45fr_1fr_1fr_1.45fr] gap-2 overflow-hidden lg:aspect-[16/9]">
+                      {/* Column 1: Wide top (1fr) + Large bottom (2fr) */}
+                      <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-0 min-w-0 h-full">
+                        {board.slots.slice(0, 2).map((slot) => (
                           <div
                             key={slot.id}
                             className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
@@ -208,8 +145,107 @@ export function ProjectBoardsSection({
                           </div>
                         ))}
                       </div>
-                    ))}
-                  </div>
+
+                      {/* Column 2: Tall top (1.35fr) + Shorter bottom (1fr) */}
+                      <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-0 min-w-0 h-full">
+                        {board.slots.slice(2, 4).map((slot) => (
+                          <div
+                            key={slot.id}
+                            className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                          >
+                            <SlotTile
+                              slot={slot}
+                              onSelect={(s) =>
+                                setSelectedSlot({ boardTitle: board.title, slot: s })
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Column 3: Tall top (1.35fr) + Shorter bottom (1fr) */}
+                      <div className="grid grid-rows-[1.35fr_1fr] gap-2 min-h-0 min-w-0 h-full">
+                        {board.slots.slice(4, 6).map((slot) => (
+                          <div
+                            key={slot.id}
+                            className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                          >
+                            <SlotTile
+                              slot={slot}
+                              onSelect={(s) =>
+                                setSelectedSlot({ boardTitle: board.title, slot: s })
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Column 4: Wide top (1fr) + Large bottom (2fr) */}
+                      <div className="grid grid-rows-[1fr_2fr] gap-2 min-h-0 min-w-0 h-full">
+                        {board.slots.slice(6, 8).map((slot) => (
+                          <div
+                            key={slot.id}
+                            className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                          >
+                            <SlotTile
+                              slot={slot}
+                              onSelect={(s) =>
+                                setSelectedSlot({ boardTitle: board.title, slot: s })
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                ) : board.layout === "brand-flyer" ? (
+                  /* Mobile: compact 2-col uncropped grid; Desktop (lg+): exact 5-column, 10-slot wireframe */
+                  <>
+                    <div className="grid grid-cols-2 gap-1.5 lg:hidden">
+                      {board.slots.slice(0, 10).map((slot) => (
+                        <div
+                          key={slot.id}
+                          className="relative aspect-[4/5] w-full min-h-0 min-w-0 overflow-hidden"
+                        >
+                          <SlotTile
+                            slot={slot}
+                            onSelect={(s) =>
+                              setSelectedSlot({ boardTitle: board.title, slot: s })
+                            }
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="hidden lg:grid lg:grid-cols-5 gap-2 overflow-hidden lg:aspect-[16/8.2]">
+                      {[
+                        { slice: [0, 2], rows: "grid-rows-[1fr_1.75fr]" },
+                        { slice: [2, 4], rows: "grid-rows-[1.18fr_1fr]" },
+                        { slice: [4, 6], rows: "grid-rows-[1.18fr_1fr]" },
+                        { slice: [6, 8], rows: "grid-rows-[1.18fr_1fr]" },
+                        { slice: [8, 10], rows: "grid-rows-[1fr_1.75fr]" },
+                      ].map((col, colIdx) => (
+                        <div
+                          key={colIdx}
+                          className={`grid ${col.rows} gap-2 min-h-0 min-w-0 h-full`}
+                        >
+                          {board.slots.slice(col.slice[0], col.slice[1]).map((slot) => (
+                            <div
+                              key={slot.id}
+                              className="relative w-full h-full min-h-0 min-w-0 overflow-hidden"
+                            >
+                              <SlotTile
+                                slot={slot}
+                                onSelect={(s) =>
+                                  setSelectedSlot({ boardTitle: board.title, slot: s })
+                                }
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 ) : (
                   /* Full-width 3x3 square presentation grid (comfortable wide aspect on desktop) */
                   <div
