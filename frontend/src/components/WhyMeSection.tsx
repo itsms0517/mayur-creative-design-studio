@@ -3,7 +3,7 @@ import { ArrowDownRight } from "lucide-react";
 const REASONS = [
   {
     title: "Experience",
-    body: "5+ Years of Graphic Design Experience delivering creative solutions across branding, print, digital, and marketing design.",
+    body: "1.4+ Years of Graphic Design Experience delivering creative solutions across branding, print, digital, and marketing design.",
   },
   {
     title: "Strategic Design Thinking",

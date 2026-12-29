@@ -6,6 +6,9 @@ const TOOLS = [
   { name: "Adobe Illustrator", short: "Ai", pct: 94 },
   { name: "CapCut", short: "Cc", pct: 80 },
   { name: "Figma", short: "Fg", pct: 88 },
+  { name: "Canva", short: "Cv", pct: 95 },
+  { name: "Adobe Express", short: "Ae", pct: 80 },
+  { name: "Filmora", short: "Fm", pct: 90 },
 ];
 
 export function AboutToolsSection() {
@@ -53,7 +56,7 @@ export function AboutToolsSection() {
           />
         </div>
 
-        <div className="mt-10 grid grid-cols-3 sm:grid-cols-5 gap-6 sm:gap-8 max-w-3xl">
+        <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 max-w-3xl">
           {TOOLS.map((tool) => {
             const radius = 38;
             const circumference = 2 * Math.PI * radius;
