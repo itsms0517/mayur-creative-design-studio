@@ -34,6 +34,7 @@ from .models import (
 )
 from .schemas import (
     AdminMeResponse,
+    BoardReorderRequest,
     BoardSlotOut,
     BoardSlotUpdate,
     EnquiryCreate,
@@ -435,6 +436,34 @@ def create_board(
     db.commit()
     db.refresh(board)
     return serialize_board(board)
+
+
+@app.put("/api/admin/boards/reorder", response_model=list[PortfolioBoardOut])
+def reorder_boards(
+    payload: BoardReorderRequest,
+    _admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    boards = db.query(PortfolioBoardModel).all()
+    by_id = {b.id: b for b in boards}
+    order = 0
+    seen: set[str] = set()
+    for bid in payload.boardIds:
+        if bid in by_id and bid not in seen:
+            by_id[bid].sort_order = order
+            seen.add(bid)
+            order += 1
+    for b in sorted(boards, key=lambda item: (item.sort_order, item.created_at)):
+        if b.id not in seen:
+            b.sort_order = order
+            order += 1
+    db.commit()
+    refreshed = (
+        db.query(PortfolioBoardModel)
+        .order_by(PortfolioBoardModel.sort_order.asc(), PortfolioBoardModel.created_at.asc())
+        .all()
+    )
+    return [serialize_board(b) for b in refreshed]
 
 
 @app.put("/api/admin/boards/{board_id}", response_model=PortfolioBoardOut)

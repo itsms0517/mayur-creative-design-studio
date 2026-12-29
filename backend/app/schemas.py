@@ -65,6 +65,10 @@ class PortfolioBoardUpdate(BaseModel):
     palette: list[str] | None = None
 
 
+class BoardReorderRequest(BaseModel):
+    boardIds: list[str] = Field(min_length=1)
+
+
 class SiteProfileOut(BaseModel):
     name: str
     brandTag: str

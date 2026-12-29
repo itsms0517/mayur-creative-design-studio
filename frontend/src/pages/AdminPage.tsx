@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   Check,
   Database,
   Inbox,
@@ -23,6 +25,7 @@ import {
   fetchProfile,
   getAuthToken,
   logoutAdmin,
+  reorderBoardsApi,
   updateBoardApi,
   updateProfileApi,
   updateSlotMetaApi,
@@ -284,6 +287,24 @@ export default function AdminPage() {
     }
   };
 
+  const handleMoveBoard = async (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= boards.length) return;
+    const reordered = [...boards];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    setBoards(reordered);
+    writeCachedBoards(reordered);
+    try {
+      const saved = await reorderBoardsApi(reordered.map((b) => b.id));
+      setBoards(saved);
+      writeCachedBoards(saved);
+      flash("Board order updated!");
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
   const handleProfileSave = async (patch: Partial<SiteProfile>) => {
     if (!profile) return;
     setProfile({ ...profile, ...patch });
@@ -449,32 +470,58 @@ export default function AdminPage() {
                 </div>
 
                 <div className="space-y-2">
-                  {boards.map((board) => {
+                  {boards.map((board, index) => {
                     const active = activeBoard?.id === board.id;
                     const uploadedCount = board.slots.filter((s) => !!s.url).length;
                     return (
-                      <button
+                      <div
                         key={board.id}
-                        type="button"
-                        onClick={() => setActiveBoardId(board.id)}
-                        className={`w-full flex items-center justify-between rounded-md border px-3.5 py-2.5 text-left transition-colors ${
+                        className={`w-full flex items-center gap-2 rounded-md border px-3 py-2 transition-colors ${
                           active
                             ? "nav-pill-active text-white"
                             : "border-canvas-border bg-canvas-soft text-ink-soft hover:text-white hover:border-white/25"
                         }`}
                       >
-                        <div>
-                          <p className="text-sm font-medium leading-tight">
+                        <button
+                          type="button"
+                          onClick={() => setActiveBoardId(board.id)}
+                          className="flex-1 min-w-0 text-left"
+                        >
+                          <p className="text-sm font-medium leading-tight truncate">
                             {board.title}
                           </p>
-                          <p className="text-[11px] text-ink-dim mt-0.5">
+                          <p className="text-[11px] text-ink-dim mt-0.5 truncate">
                             {board.metaValue}
                           </p>
-                        </div>
-                        <span className="text-[11px] tabular-nums text-amber-warm">
+                        </button>
+
+                        <span className="text-[11px] tabular-nums text-amber-warm shrink-0">
                           {uploadedCount}/{board.slots.length}
                         </span>
-                      </button>
+
+                        <div className="flex flex-col gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={index === 0}
+                            onClick={() => void handleMoveBoard(index, -1)}
+                            aria-label={`Move ${board.title} up`}
+                            title="Move Up"
+                            className="rounded border border-canvas-border/80 bg-canvas-card p-1 text-ink-soft hover:text-white hover:border-white/40 disabled:opacity-25 disabled:pointer-events-none transition-colors"
+                          >
+                            <ArrowUp className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={index === boards.length - 1}
+                            onClick={() => void handleMoveBoard(index, 1)}
+                            aria-label={`Move ${board.title} down`}
+                            title="Move Down"
+                            className="rounded border border-canvas-border/80 bg-canvas-card p-1 text-ink-soft hover:text-white hover:border-white/40 disabled:opacity-25 disabled:pointer-events-none transition-colors"
+                          >
+                            <ArrowDown className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

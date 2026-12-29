@@ -220,6 +220,16 @@ export async function deleteBoardApi(boardId: string): Promise<void> {
   await apiFetch(`/api/admin/boards/${boardId}`, { method: "DELETE" }, true);
 }
 
+export async function reorderBoardsApi(
+  boardIds: string[]
+): Promise<PortfolioBoard[]> {
+  return apiFetch<PortfolioBoard[]>(
+    "/api/admin/boards/reorder",
+    { method: "PUT", body: JSON.stringify({ boardIds }) },
+    true
+  );
+}
+
 export async function updateSlotMetaApi(
   boardId: string,
   slotId: string,
