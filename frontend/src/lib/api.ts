@@ -230,6 +230,25 @@ export async function reorderBoardsApi(
   );
 }
 
+export async function addBoardSlotApi(boardId: string): Promise<BoardSlot> {
+  return apiFetch<BoardSlot>(
+    `/api/admin/boards/${boardId}/slots`,
+    { method: "POST" },
+    true
+  );
+}
+
+export async function deleteBoardSlotApi(
+  boardId: string,
+  slotId: string
+): Promise<void> {
+  await apiFetch(
+    `/api/admin/boards/${boardId}/slots/${slotId}`,
+    { method: "DELETE" },
+    true
+  );
+}
+
 export async function updateSlotMetaApi(
   boardId: string,
   slotId: string,

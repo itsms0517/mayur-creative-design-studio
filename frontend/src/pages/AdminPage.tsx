@@ -11,13 +11,16 @@ import {
   Plus,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import { AdminLogin } from "@/components/AdminLogin";
 import {
+  addBoardSlotApi,
   ApiError,
   clearAuthToken,
   createBoardApi,
   deleteBoardApi,
+  deleteBoardSlotApi,
   deleteSlotImageApi,
   fetchBackendHealth,
   fetchBoards,
@@ -248,6 +251,44 @@ export default function AdminPage() {
     );
     try {
       await updateBoardApi(activeBoard.id, patch);
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleAddSlot = async () => {
+    if (!activeBoard) return;
+    try {
+      const createdSlot = await addBoardSlotApi(activeBoard.id);
+      setBoards((prev) => {
+        const next = prev.map((b) =>
+          b.id !== activeBoard.id
+            ? b
+            : { ...b, slots: [...b.slots, createdSlot] }
+        );
+        writeCachedBoards(next);
+        return next;
+      });
+      flash("New 1080 × 1350 slot added!");
+    } catch (err) {
+      handleAuthError(err);
+    }
+  };
+
+  const handleDeleteSlot = async (slotId: string) => {
+    if (!activeBoard || activeBoard.slots.length <= 1) return;
+    try {
+      await deleteBoardSlotApi(activeBoard.id, slotId);
+      setBoards((prev) => {
+        const next = prev.map((b) =>
+          b.id !== activeBoard.id
+            ? b
+            : { ...b, slots: b.slots.filter((s) => s.id !== slotId) }
+        );
+        writeCachedBoards(next);
+        return next;
+      });
+      flash("Slot removed.");
     } catch (err) {
       handleAuthError(err);
     }
@@ -839,13 +880,23 @@ export default function AdminPage() {
 
                   {/* Separate Image Slot Uploaders — Uniform 1080x1350 (4:5) across all boards */}
                   <div className="rounded-lg border border-canvas-border bg-canvas-card/90 p-5">
-                    <div className="mb-4">
-                      <h3 className="text-xs uppercase tracking-[0.16em] text-ink-soft font-semibold">
-                        Individual Image Slots ({activeBoard.slots.length}) · 1080 × 1350 (4:5)
-                      </h3>
-                      <p className="text-xs text-ink-dim mt-1">
-                        Every board uses the same 1080 × 1350 (4:5) visual size. Upload each image independently.
-                      </p>
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="text-xs uppercase tracking-[0.16em] text-ink-soft font-semibold">
+                          Individual Image Slots ({activeBoard.slots.length}) · 1080 × 1350 (4:5)
+                        </h3>
+                        <p className="text-xs text-ink-dim mt-1">
+                          Every board uses the same 1080 × 1350 (4:5) visual size. Upload each image independently.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleAddSlot()}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-ink transition-colors"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Add Slot
+                      </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -854,23 +905,36 @@ export default function AdminPage() {
                           key={slot.id}
                           className="rounded-md border border-canvas-border bg-canvas-soft p-3 flex flex-col gap-3"
                         >
-                          <div className="flex items-center justify-between text-[11px] text-ink-dim">
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-ink-dim">
                             <span className="font-semibold text-ink">
                               Slot #{index + 1}
                             </span>
-                            <select
-                              value={slot.theme || "dark"}
-                              onChange={(e) =>
-                                void handleSaveSlotMeta(slot.id, {
-                                  theme: e.target.value as "dark" | "light",
-                                })
-                              }
-                              aria-label={`Slot ${index + 1} background`}
-                              className="rounded border border-canvas-border bg-canvas-card px-1.5 py-0.5 text-[10px] text-ink-soft"
-                            >
-                              <option value="dark">Dark</option>
-                              <option value="light">Light</option>
-                            </select>
+                            <div className="flex items-center gap-1.5">
+                              <select
+                                value={slot.theme || "dark"}
+                                onChange={(e) =>
+                                  void handleSaveSlotMeta(slot.id, {
+                                    theme: e.target.value as "dark" | "light",
+                                  })
+                                }
+                                aria-label={`Slot ${index + 1} background`}
+                                className="rounded border border-canvas-border bg-canvas-card px-1.5 py-0.5 text-[10px] text-ink-soft"
+                              >
+                                <option value="dark">Dark</option>
+                                <option value="light">Light</option>
+                              </select>
+                              {activeBoard.slots.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteSlot(slot.id)}
+                                  title="Delete slot"
+                                  aria-label={`Delete slot ${index + 1}`}
+                                  className="rounded border border-canvas-border p-0.5 text-ink-dim hover:text-red-400 hover:border-red-900/60 transition-colors"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
                           </div>
 
                           <div

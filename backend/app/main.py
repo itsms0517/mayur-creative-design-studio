@@ -511,6 +511,55 @@ def delete_board(
     return {"status": "deleted", "id": board_id}
 
 
+@app.post("/api/admin/boards/{board_id}/slots", response_model=BoardSlotOut, status_code=201)
+def add_board_slot(
+    board_id: str,
+    _admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    board = db.get(PortfolioBoardModel, board_id)
+    if not board:
+        raise HTTPException(status_code=404, detail="Board not found.")
+
+    max_index = max((s.slot_index for s in board.slots), default=-1)
+    next_index = max_index + 1
+    next_num = len(board.slots) + 1
+    slot = BoardImageSlotModel(
+        id=f"{board_id}-slot-{uuid.uuid4().hex[:8]}",
+        board_id=board_id,
+        slot_index=next_index,
+        url=None,
+        alt=f"Slot {next_num}",
+        caption=f"Slot {next_num}",
+        label=f"{next_num:02d}",
+        theme="dark",
+    )
+    db.add(slot)
+    db.commit()
+    db.refresh(slot)
+    return serialize_slot(slot)
+
+
+@app.delete("/api/admin/boards/{board_id}/slots/{slot_id}")
+def delete_board_slot(
+    board_id: str,
+    slot_id: str,
+    _admin: AdminUser = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    slot = (
+        db.query(BoardImageSlotModel)
+        .filter(BoardImageSlotModel.id == slot_id, BoardImageSlotModel.board_id == board_id)
+        .first()
+    )
+    if not slot:
+        raise HTTPException(status_code=404, detail="Image slot not found.")
+    delete_local_upload(slot.url, db)
+    db.delete(slot)
+    db.commit()
+    return {"status": "deleted", "id": slot_id}
+
+
 @app.put("/api/admin/boards/{board_id}/slots/{slot_id}", response_model=BoardSlotOut)
 def update_slot_meta(
     board_id: str,
