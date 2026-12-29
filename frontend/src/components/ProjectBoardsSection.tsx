@@ -4,6 +4,7 @@ import type { BoardSlot, PortfolioBoard } from "@/types/boards";
 
 interface ProjectBoardsSectionProps {
   boards: PortfolioBoard[];
+  loading?: boolean;
 }
 
 function SlotTile({
@@ -54,7 +55,10 @@ function SlotTile({
   );
 }
 
-export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
+export function ProjectBoardsSection({
+  boards,
+  loading = false,
+}: ProjectBoardsSectionProps) {
   const [selectedSlot, setSelectedSlot] = useState<{
     boardTitle: string;
     slot: BoardSlot;
@@ -68,6 +72,21 @@ export function ProjectBoardsSection({ boards }: ProjectBoardsSectionProps) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedSlot]);
+
+  if (loading && boards.length === 0) {
+    return (
+      <section id="projects" className="py-10 sm:py-16 px-5 sm:px-8 lg:px-10">
+        <div className="mx-auto w-full max-w-5xl space-y-16">
+          {[0, 1].map((idx) => (
+            <div key={idx} className="animate-pulse">
+              <div className="h-10 w-56 rounded bg-white/10 mb-6" />
+              <div className="h-[340px] sm:h-[420px] w-full rounded bg-white/[0.04] border border-white/10" />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="projects" className="py-10 sm:py-16 px-5 sm:px-8 lg:px-10">

@@ -30,6 +30,8 @@ import {
   uploadPortraitApi,
   uploadSlotImageApi,
   verifyAdminSession,
+  writeCachedBoards,
+  writeCachedProfile,
 } from "@/lib/api";
 import type {
   BoardSlot,
@@ -175,16 +177,18 @@ export default function AdminPage() {
     try {
       setUploadingSlotId(slotId);
       const updatedSlot = await uploadSlotImageApi(activeBoard.id, slotId, file);
-      setBoards((prev) =>
-        prev.map((b) =>
+      setBoards((prev) => {
+        const next = prev.map((b) =>
           b.id !== activeBoard.id
             ? b
             : {
                 ...b,
                 slots: b.slots.map((s) => (s.id === slotId ? updatedSlot : s)),
               }
-        )
-      );
+        );
+        writeCachedBoards(next);
+        return next;
+      });
       flash("Image saved to database!");
     } catch (err) {
       handleAuthError(err);
@@ -197,16 +201,18 @@ export default function AdminPage() {
     if (!activeBoard) return;
     try {
       const updatedSlot = await deleteSlotImageApi(activeBoard.id, slotId);
-      setBoards((prev) =>
-        prev.map((b) =>
+      setBoards((prev) => {
+        const next = prev.map((b) =>
           b.id !== activeBoard.id
             ? b
             : {
                 ...b,
                 slots: b.slots.map((s) => (s.id === slotId ? updatedSlot : s)),
               }
-        )
-      );
+        );
+        writeCachedBoards(next);
+        return next;
+      });
       flash("Image removed from slot.");
     } catch (err) {
       handleAuthError(err);
@@ -292,6 +298,7 @@ export default function AdminPage() {
     try {
       const updated = await uploadPortraitApi(file);
       setProfile(updated);
+      writeCachedProfile(updated);
       flash("Portrait uploaded to database!");
     } catch (err) {
       handleAuthError(err);
@@ -302,6 +309,7 @@ export default function AdminPage() {
     try {
       const updated = await uploadHeroImageApi(file);
       setProfile(updated);
+      writeCachedProfile(updated);
       flash("Hero cover image updated!");
     } catch (err) {
       handleAuthError(err);

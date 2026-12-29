@@ -57,6 +57,7 @@ async function apiFetch<T>(
   }
 
   const res = await fetch(`${API_BASE_URL}${path}`, {
+    cache: "no-store",
     ...options,
     headers,
   });
@@ -102,13 +103,56 @@ export async function logoutAdmin(): Promise<void> {
   }
 }
 
+const LIVE_BOARDS_CACHE_KEY = "mayur_live_boards_cache_v1";
+const LIVE_PROFILE_CACHE_KEY = "mayur_live_profile_cache_v1";
+
+export function readCachedBoards(): PortfolioBoard[] | null {
+  try {
+    const raw = window.localStorage.getItem(LIVE_BOARDS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PortfolioBoard[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedBoards(boards: PortfolioBoard[]): void {
+  try {
+    window.localStorage.setItem(LIVE_BOARDS_CACHE_KEY, JSON.stringify(boards));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function readCachedProfile(): SiteProfile | null {
+  try {
+    const raw = window.localStorage.getItem(LIVE_PROFILE_CACHE_KEY);
+    return raw ? (JSON.parse(raw) as SiteProfile) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedProfile(profile: SiteProfile): void {
+  try {
+    window.localStorage.setItem(LIVE_PROFILE_CACHE_KEY, JSON.stringify(profile));
+  } catch {
+    // ignore quota errors
+  }
+}
+
 // ---------- Public ----------
 export async function fetchProfile(): Promise<SiteProfile> {
-  return apiFetch<SiteProfile>("/api/profile");
+  const data = await apiFetch<SiteProfile>("/api/profile");
+  writeCachedProfile(data);
+  return data;
 }
 
 export async function fetchBoards(): Promise<PortfolioBoard[]> {
-  return apiFetch<PortfolioBoard[]>("/api/boards");
+  const data = await apiFetch<PortfolioBoard[]>("/api/boards");
+  writeCachedBoards(data);
+  return data;
 }
 
 export async function fetchBackendHealth(): Promise<{ status: string; database: string }> {
